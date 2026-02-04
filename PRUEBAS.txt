@@ -1,0 +1,109 @@
+------------------------------------------------------------------------------------------------------------------------------------------------
+*******************************************************IMPORTANTE*******************************************************
+
+Dependiendo de como se desee porbar o usar el software se debe de modificar el contenido del fichero siguiente
+  - ws-app-client/src/main/resources/ConfigurationParameters.properties
+
+Concretamente se debe de modificar lo siguiente dependiendo si queremos usar jetty o tomcat
+  - RestClientCursoService.endpointAddress=http://localhost:[9090 | 8080]/ws-app-service/
+
+*******************************************************IMPORTANTE*******************************************************
+------------------------------------------------------------------------------------------------------------------------------------------------
+
+------------------------------------------------Funcionalidad Añadir Curso------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'A Coruña' 'Educación Infantil' '2025-08-15T11:00' 150 2"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'Santiago' 'Ofimática' '2025-09-25T11:00' 80 10"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'A Coruña' 'Jardinería' '2025-10-20T11:00' 100 5"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'A Coruña' 'Nutrición' '2025-10-25T11:00' 100 10"
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse ' ' 'Celador' '2025-08-14T11:00' 100 10"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'Santiago' ' ' '2025-08-14T11:00' 100 10" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'Santiago' 'Celador' '2024-08-14T11:00' 100 10"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'Santiago' 'Celador' '2025-08-14T11:00' -2 10" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-addCourse 'Santiago' 'Celador' '2025-08-14T11:00' 100 0" 
+
+# Falla (ciudad inválida) InputValidationException
+# Falla (descripción inválida) InputValidationException
+# Falla (fecha inválida) InputValidationException
+# Falla (precio inválido) InputValidationException
+# Falla (plazas inválidas) InputValidationException
+
+------------------------------------------------Funcionalidad Inscribirse------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user1@udc.es' 1 '0123456789111111'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user2@udc.es' 1 '0123456789222222'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user1@udc.es' 3 '0123456789111111'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user3@udc.es' 4 '0123456789333333'"
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user3@udc.es' 1 '0123456789333333'" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user4@udc.es' 9 '0123456789444444'" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user4@udc.es' 2 '0123456789'" 
+
+# Falla (no hay plazas) ClientCursoLlenoException
+# Falla (curso no existe) InstanceNotFoundException
+# Falla (tarjeta inválida) InputValidationException
+
+------------------------------------------------Comando para acceder a la BBDD------------------------------------------------
+
+mysql -u ws ws --password=ws
+
+------------------------------------------------Sentencia SQL a ejecutar------------------------------------------------
+
+(Se debe de modificar los nombres 'fecha_comienzo' y 'curso_id' si es que estos campos reciben un nombre diferente en la BBDD)
+
+UPDATE Curso SET fecha_comienzo='2024-10-25 11:00' WHERE curso_id=4;
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-inscribe 'user4@udc.es' 4 '0123456789333333'" 
+
+# Falla (fuera de plazo) ClientCursoYaComenzadoException
+
+------------------------------------------------Funcionalidad Cancelar Inscripcion------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-cancel 3 'user1@udc.es'" 
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-cancel 3 'user1@udc.es'" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-cancel 4 'user3@udc.es'" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-cancel 2 'user1@udc.es'" 
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-cancel 9 'user2@udc.es'"
+
+# Falla (ya cancelada) ClientAlreadyCanceledException
+# Falla (fuera de plazo) ClientMenosDe7DiasException
+# Falla (no pertenece al usuario) ClientCancelacionRefusedException
+# Falla (curso no existe) InstanceNotFoundException
+
+------------------------------------------------Funcionalidad Buscar Cursos por localidad------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourses 'A Coruña'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourses 'Santiago'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourses 'Ferrol'"
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourses ' '"
+
+# Falla (ciudad inválida) InputValidationException
+
+------------------------------------------------Funcionalidad Buscar Curso por id------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourse 4"
+
+------------------------------------------------Comprobacion de lanzamiento de excepciones------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findCourse 9"	
+
+# Falla (curso no existe) InstanceNotFoundException
+
+------------------------------------------------Funcionalidad Buscar Inscripciones por usuario------------------------------------------------
+
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findInscriptions 'user1@udc.es'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findInscriptions 'user2@udc.es'"
+mvn exec:java -Dexec.mainClass=es.udc.ws.app.client.ui.AppServiceClient "-Dexec.args=-findInscriptions 'user6@udc.es'"
